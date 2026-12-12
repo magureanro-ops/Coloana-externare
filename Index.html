@@ -559,7 +559,7 @@ function tabExternare(p, int){
         <div><label class="lbl">SVA la externare</label><input id="xSva" type="number" min="0" max="10" required class="inp" value="${ep && ep.sva !== null && ep.sva !== undefined ? ep.sva : ''}"></div>
         <div class="col-span-2"><label class="lbl">Destinație</label>
           <select id="xDest" class="inp">${DESTINATII.map(d=>`<option ${ep&&ep.destinatie==d?'selected':''}>${d}</option>`).join('')}</select></div>
-        <div class="col-span-2"><label class="lbl">Recomandări / semne de alarmă</label><textarea id="xRecom" class="inp" rows="3">${ep?ep.recomandari:''}</textarea></div>
+        <div class="col-span-2"><label class="lbl">Recomandări / semne de alarmă</label><textarea id="xRecom" class="inp" rows="3">${ep?ep.recomandari:''}</textarea></div>\n         <div class="col-span-2"><label class="lbl">Control programat</label><input id="xControl" class="inp" value="${ep && ep.control ? ep.control : ''}" placeholder="Data / interval / specialitate"></div>
       </div>
       <h4 class="font-semibold text-sm mt-5 mb-2 text-slate-700">Checklist criterii de externare</h4>
       <div class="space-y-1.5 text-sm">
@@ -605,7 +605,7 @@ function genEpicrizaText(p, int, ep){
   ].filter(Boolean).join('\n');
 
   const evolText = evol.length ? evol.map(e =>
-    `Ziua ${e.ziua} (${e.data}): SVA ${e.sva}/10, ${e.febra==='Da'?'febrilă':'afebrilă'}, status neurologic: ${e.neurologic}, plagă: ${e.plaga}, mobilizare: ${e.mobilizare}, micțiune spontană: ${e.mictiune==='Da'?'da':'nu'}, tranzit intestinal: ${e.tranzit==='Da'?'prezent':'absent'}. ${e.nota||''}`
+    `Ziua ${e.ziua} (${e.data}): SVA ${e.sva}/10, ${e.febra==='Da'?'febrilă':e.febra==='Nu'?'afebrilă':'status febril necompletat'}, status neurologic: ${e.neurologic||'necompletat'}, plagă: ${e.plaga||'necompletată'}, mobilizare: ${e.mobilizare||'necompletată'}, micțiune spontană: ${e.mictiune==='Da'?'da':e.mictiune==='Nu'?'nu':'necompletată'}, tranzit intestinal: ${e.tranzit==='Da'?'prezent':e.tranzit==='Nu'?'absent':'necompletat'}. ${e.nota||''}`
   ).join('\n') : 'Evoluția postoperatorie nu a fost introdusă. Completați și validați înainte de emitere.';
 
   const medText = pr.length ? pr.map(m => `- ${m.medicament} ${m.doza}, ${m.frecventa}, ${m.cale}, ${m.durata} — ${m.indicatie}`).join('\n') : '- fără prescrieri';
@@ -847,7 +847,7 @@ function genEpicrizaDoc(){
   ep.sva = $('xSva').value === '' ? null : Number($('xSva').value);
   ep.destinatie = $('xDest').value;
   ep.recomandari = $('xRecom').value.trim();
-  ep.control = ep.control || 'necompletat';
+  ep.control = $('xControl').value.trim() || 'necompletat';
   ep.medicCurant = prompt('Medic curant:', 'Dr. ');
   ep.text = genEpicrizaText(p, int, ep);
   save(); renderDetail(); renderEpicrizaBox(ep);
@@ -861,6 +861,7 @@ function genBiletDoc(){
   ep.sva = parseInt($('xSva').value)||2;
   ep.destinatie = $('xDest').value;
   ep.recomandari = $('xRecom').value.trim();
+  ep.control = $('xControl').value.trim() || 'necompletat';
   ep.medicCurant = ep.medicCurant || 'Dr. ';
   ep.bilet = genBiletText(p, int, ep);
   save(); renderDetail(); renderBiletBox(ep);
