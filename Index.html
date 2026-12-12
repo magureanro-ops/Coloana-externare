@@ -172,6 +172,17 @@ function load(){
   if(!DB) DB = defaultDB();
 }
 
+/* HTML escaping for user/imported content */
+function escapeHtml(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, ch => {
+    if (ch === "&") return "&amp;";
+    if (ch === "<") return "&lt;";
+    if (ch === ">") return "&gt;";
+    if (ch === '"') return "&quot;";
+    return "&#39;";
+  });
+}
+
 /* ── Helperi utilitari ── */
 const nextId = k => DB.seq[k]++;
 function getPacient(id){ return DB.pacienti.find(p => p.id === id); }
@@ -193,7 +204,7 @@ function statusInternare(id){
    RANDARE
    ═══════════════════════════════════════════════════════════════ */
 function renderPacientList(){
-  const q = ($('searchPacient')\vert \vert {}).value ? $('searchPacient').value.toLowerCase() : '';
+  const q = ($('searchPacient')|| {}).value ? $('searchPacient').value.toLowerCase() : '';
   const list = DB.pacienti
     .filter(p => !q || (p.nume+' '+p.prenume+' '+p.cnp).toLowerCase().includes(q))
     .sort((a,b) => b.id - a.id);
@@ -209,7 +220,7 @@ function renderPacientList(){
       <div class="flex items-start justify-between gap-2">
         <div>
           <p class="font-semibold text-sm">${p.nume} ${p.prenume}</p>
-          <p class="text-xs text-slate-500">${p.cnp\vert \vert '—'} · ${p.varsta||''} ani</p>
+          <p class="text-xs text-slate-500">${p.cnp|| '—'} · ${p.varsta||''} ani</p>
         </div>
         <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${stCls}">${st}</span>
       </div>
@@ -311,8 +322,8 @@ function renderPacientLayout(p, int){
         </div>
         <div class="mr-auto">
           <h2 class="text-lg font-bold">${p.nume} ${p.prenume}</h2>
-          <p class="text-sm text-slate-500">CNP ${p.cnp\vert \vert '—'} · ${p.varsta||''} ani · ${p.sex\vert \vert ''} · ${p.telefon||''}</p>
-          <p class="text-xs text-slate-400 mt-0.5">${p.adresa\vert \vert ''} ${p.antecedente?'· Anex: '+p.antecedente:''}</p>
+          <p class="text-sm text-slate-500">CNP ${p.cnp|| '—'} · ${p.varsta||''} ani · ${p.sex|| ''} · ${p.telefon||''}</p>
+          <p class="text-xs text-slate-400 mt-0.5">${p.adresa|| ''} ${p.antecedente?'· Anex: '+p.antecedente:''}</p>
         </div>
         <span class="text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700">INTERNARE CONTINUĂ</span>
         <button data-action="back" class="btn-ghost">← Listă</button>
@@ -556,10 +567,10 @@ function tabExternare(p, int){
       <h4 class="font-semibold text-sm mb-3 text-slate-700">Date externare</h4>
       <div class="grid grid-cols-2 gap-3 text-sm">
         <div><label class="lbl">Data externării</label><input id="xData" type="date" class="inp" value="${ep?ep.dataExternare:todayStr()}"></div>
-        <div><label class="lbl">SVA la externare</label><input id="xSva" type="number" min="0" max="10" class="inp" value="${ep?ep.sva:2}"></div>
+        <div><label class="lbl">SVA la externare</label><input id="xSva" type="number" min="0" max="10" required class="inp" value="${ep && ep.sva !== null && ep.sva !== undefined ? ep.sva : ''}"></div>
         <div class="col-span-2"><label class="lbl">Destinație</label>
           <select id="xDest" class="inp">${DESTINATII.map(d=>`<option ${ep&&ep.destinatie==d?'selected':''}>${d}</option>`).join('')}</select></div>
-        <div class="col-span-2"><label class="lbl">Recomandări / semne de alarmă</label><textarea id="xRecom" class="inp" rows="3">${ep?ep.recomandari:''}</textarea></div>
+        <div class="col-span-2"><label class="lbl">Recomandări / semne de alarmă</label><textarea id="xRecom" class="inp" rows="3">${ep?ep.recomandari:''}</textarea></div>\n         <div class="col-span-2"><label class="lbl">Control programat</label><input id="xControl" class="inp" value="${ep && ep.control ? ep.control : ''}" placeholder="Data / interval / specialitate"></div>
       </div>
       <h4 class="font-semibold text-sm mt-5 mb-2 text-slate-700">Checklist criterii de externare</h4>
       <div class="space-y-1.5 text-sm">
@@ -597,32 +608,32 @@ function genEpicrizaText(p, int, ep){
   const ultimaEvol = evol.length ? evol[evol.length-1] : null;
 
   const tratInternare = [
-    'Antibioterapie profilactică perioperatorie (cefazolină 2 g i.v.)',
-    r.chirurg ? `Intervenție chirurgicală: ${int.proceduraNume}, ${r.segment||int.segment||''}, ${r.nivele\vert \vert int.nivele\vert \vert ''} nivel(ele), chirurg: ${r.chirurg}` : `Intervenție chirurgicală: ${int.proceduraNume}`,
+    r.chirurg ? `Intervenție chirurgicală: ${int.proceduraNume}, ${r.segment||int.segment||''}, ${r.nivele|| int.nivele|| ''} nivel(ele), chirurg: ${r.chirurg}` : `Intervenție chirurgicală: ${int.proceduraNume}`,
     r.durata ? `Durată operatorie: ${r.durata} minute; pierdere de sânge: ${r.sange||0} ml.` : null,
     r.implanturi && r.implanturi.length ? `Implanturi folosite: ${r.implanturi.join(', ')}.` : null,
     r.complicatii && r.complicatii.length ? `Complicații intraoperatorii: ${r.complicatii.join(', ')}.` : null,
     c.asa ? `Risc anestezic ASA ${c.asa}.` : null,
-    'Analgezie parenterală perioperatorie; mobilizare precoce.'
   ].filter(Boolean).join('\n');
 
   const evolText = evol.length ? evol.map(e =>
-    `Ziua ${e.ziua} (${e.data}): SVA ${e.sva}/10, ${e.febra==='Da'?'febrilă':'afebrilă'}, status neurologic: ${e.neurologic}, plagă: ${e.plaga}, mobilizare: ${e.mobilizare}, micțiune spontană: ${e.mictiune==='Da'?'da':'nu'}, tranzit intestinal: ${e.tranzit==='Da'?'prezent':'absent'}. ${e.nota||''}`
-  ).join('\n') : 'Evoluție favorabilă, fără complicații.';
+    `Ziua ${e.ziua} (${e.data}): SVA ${e.sva}/10, ${e.febra==='Da'?'febrilă':e.febra==='Nu'?'afebrilă':'status febril necompletat'}, status neurologic: ${e.neurologic||'necompletat'}, plagă: ${e.plaga||'necompletată'}, mobilizare: ${e.mobilizare||'necompletată'}, micțiune spontană: ${e.mictiune==='Da'?'da':e.mictiune==='Nu'?'nu':'necompletată'}, tranzit intestinal: ${e.tranzit==='Da'?'prezent':e.tranzit==='Nu'?'absent':'necompletat'}. ${e.nota||''}`
+  ).join('\n') : 'Evoluția postoperatorie nu a fost introdusă. Completați și validați înainte de emitere.';
 
   const medText = pr.length ? pr.map(m => `- ${m.medicament} ${m.doza}, ${m.frecventa}, ${m.cale}, ${m.durata} — ${m.indicatie}`).join('\n') : '- fără prescrieri';
 
-  const recom = ep && ep.recomandari ? ep.recomandari : `Control în Ambulatoriul de specialitate la 4 săptămâni. Semne de alarmă (febră, cefalee, deficit motor, tulburări sfincteriene) — prezentare imediată la camera de gardă.`;
+  const recom = ep && ep.recomandari ? ep.recomandari : 'Recomandările nu au fost completate. Validarea medicală este obligatorie înainte de emitere.';
 
   return `EPICRIZĂ — ${p.nume} ${p.prenume}
+DOCUMENT ÎN LUCRU — verificați toate datele clinice și validați/semnați înainte de emitere.
+
 Data internării: ${int.dataInternare} \vert  Data externării: ${ep?ep.dataExternare:todayStr()} | Tip internare: continuu
 
 Diagnostic la internare: ${int.diagnosticCod} — ${dg.nume}
-Diagnostic la externare: idem
+Diagnostic la externare: necesită confirmare medicală.
 
 Motivul internării: ${int.motiv||'—'}
 
-Antecedente: ${p.antecedente\vert \vert '—'} \vert  Alergii: ${p.alergii||'—'}
+Antecedente: ${p.antecedente|| '—'} \vert  Alergii: ${p.alergii||'—'}
 
 Tratament efectuat în timpul internării:
 ${tratInternare}
@@ -630,7 +641,7 @@ ${tratInternare}
 Evoluția postoperatorie:
 ${evolText}
 
-Starea la externare: SVA ${ep?ep.sva:2}/10; status neurologic conservat; plagă operatorie uscată.
+Starea la externare: SVA ${ep && ep.sva !== null && ep.sva !== undefined ? ep.sva : 'necompletată'}/10; status neurologic: ${ultimaEvol && ultimaEvol.neurologic ? ultimaEvol.neurologic : 'necompletat'}; plagă: ${ultimaEvol && ultimaEvol.plaga ? ultimaEvol.plaga : 'necompletată'}.
 
 Recomandări la externare:
 ${recom}
@@ -647,16 +658,18 @@ function genBiletText(p, int, ep){
   const pr = getPrescrieri(int.id);
   const medText = pr.length ? pr.map(m => `- ${m.medicament} ${m.doza}, ${m.frecventa}, ${m.cale}, ${m.durata} — ${m.indicatie}`).join('\n') : '- fără prescrieri';
   return `BILET DE EXTERNARE
+DOCUMENT ÎN LUCRU — verificați toate datele clinice și validați/semnați înainte de emitere.
+
 Spitalul Clinic de Ortopedie și Traumatologie — Secția Chirurgie a Coloanei Vertebrale
 
-Datele pacientului: ${p.nume} ${p.prenume}, CNP ${p.cnp\vert \vert '—'}, ${p.varsta||''} ani, ${p.adresa||''}.
+Datele pacientului: ${p.nume} ${p.prenume}, CNP ${p.cnp|| '—'}, ${p.varsta||''} ani, ${p.adresa||''}.
 
 Diagnostic la internare: ${int.diagnosticCod} — ${dg.nume}
 Diagnostic la externare: idem
 
-Intervenția chirurgicală: ${int.proceduraNume} — segment ${r.segment||int.segment||'—'}, ${r.nivele\vert \vert int.nivele\vert \vert '—'} nivel(ele). Implanturi: ${(r.implanturi||[]).join(', ')||'fără'}.
+Intervenția chirurgicală: ${int.proceduraNume} — segment ${r.segment||int.segment||'—'}, ${r.nivele|| int.nivele|| '—'} nivel(ele). Implanturi: ${(r.implanturi||[]).join(', ')||'fără'}.
 
-Starea la externare: SVA ${ep?ep.sva:2}/10; ${ep?ep.statusFuncional:'status neurologic conservat'}.
+Starea la externare: SVA ${ep && ep.sva !== null && ep.sva !== undefined ? ep.sva : 'necompletată'}/10; status funcțional: ${ep && ep.statusFuncional ? ep.statusFuncional : 'necompletat'}.
 
 Recomandări la externare:
 ${ep?ep.recomandari:''}
@@ -664,7 +677,7 @@ ${ep?ep.recomandari:''}
 Tratament la externare:
 ${medText}
 
-Control: ${ep?ep.control:'la 4 săptămâni'}.
+Control: ${ep && ep.control ? ep.control : 'necompletat'}.
 Medic curant: ${ep?ep.medicCurant:''}`;
 }
 
@@ -846,10 +859,10 @@ function genEpicrizaDoc(){
   let ep = getEpicriza(int.id);
   if(!ep){ ep = { idInternare: int.id }; DB.epicrize.push(ep); }
   ep.dataExternare = $('xData').value || todayStr();
-  ep.sva = parseInt($('xSva').value)||2;
+  ep.sva = $('xSva').value === '' ? null : Number($('xSva').value);
   ep.destinatie = $('xDest').value;
   ep.recomandari = $('xRecom').value.trim();
-  ep.control = 'în ' + (($('xRecom').value.match(/(\d+)\s*săptămâni/)||[])[1]||'4') + ' săptămâni';
+  ep.control = $('xControl').value.trim() || 'necompletat';
   ep.medicCurant = prompt('Medic curant:', 'Dr. ');
   ep.text = genEpicrizaText(p, int, ep);
   save(); renderDetail(); renderEpicrizaBox(ep);
@@ -863,6 +876,7 @@ function genBiletDoc(){
   ep.sva = parseInt($('xSva').value)||2;
   ep.destinatie = $('xDest').value;
   ep.recomandari = $('xRecom').value.trim();
+  ep.control = $('xControl').value.trim() || 'necompletat';
   ep.medicCurant = ep.medicCurant || 'Dr. ';
   ep.bilet = genBiletText(p, int, ep);
   save(); renderDetail(); renderBiletBox(ep);
@@ -874,7 +888,7 @@ function renderEpicrizaBox(ep){
         <h4 class="font-bold text-sm text-sky-800">📄 Epicriza (generată)</h4>
         <span class="text-xs text-emerald-600 font-semibold">✓ salvată</span>
       </div>
-      <textarea id="epText" rows="16" class="inp font-mono text-xs w-full">${ep.text||''}</textarea>
+      <textarea id="epText" rows="16" class="inp font-mono text-xs w-full">${escapeHtml(ep.text||'')}</textarea>
       <div class="flex gap-2 mt-2">
         <button data-action="saveEpText" class="btn-primary text-xs">Salvează editările</button>
         <button onclick="window.print()" class="btn-secondary text-xs">🖨️ Tipărește</button>
@@ -893,7 +907,7 @@ function renderBiletBox(ep){
         <h4 class="font-bold text-sm text-slate-700">📄 Biletul de externare (generat)</h4>
         <span class="text-xs text-emerald-600 font-semibold">✓ salvat</span>
       </div>
-      <textarea id="biletText" rows="12" class="inp font-mono text-xs w-full">${ep.bilet||''}</textarea>
+      <textarea id="biletText" rows="12" class="inp font-mono text-xs w-full">${escapeHtml(ep.bilet||'')}</textarea>
       <div class="flex gap-2 mt-2">
         <button data-action="saveBiletText" class="btn-primary text-xs">Salvează editările</button>
         <button onclick="window.print()" class="btn-secondary text-xs">🖨️ Tipărește</button>
@@ -911,11 +925,11 @@ function doPrint(){
   if(!p){ alert('Selectează mai întâi un pacient.'); return; }
   const int = getInternareDePacient(p.id);
   const ep = getEpicriza(int.id);
-  const printContent = (ep && ep.text ? `<div class="p-8"><pre class="whitespace-pre-wrap font-[Inter] text-sm leading-relaxed">${ep.text}</pre></div>` : '')
-    + (ep && ep.bilet ? `<div class="p-8 page-break"><pre class="whitespace-pre-wrap font-[Inter] text-sm leading-relaxed">${ep.bilet}</pre></div>` : '');
+  const printContent = (ep && ep.text ? `<div class="p-8"><pre class="whitespace-pre-wrap font-[Inter] text-sm leading-relaxed">${escapeHtml(ep.text)}</pre></div>` : '')
+    + (ep && ep.bilet ? `<div class="p-8 page-break"><pre class="whitespace-pre-wrap font-[Inter] text-sm leading-relaxed">${escapeHtml(ep.bilet)}</pre></div>` : '');
   if(!printContent){ alert('Generează mai întâi epicriza sau biletul.'); return; }
   const w = window.open('', '_blank');
-  w.document.write(`<!DOCTYPE html><html lang="ro"><head><meta charset="UTF-8"><title>Documente — ${p.nume} ${p.prenume}</title>
+  w.document.write(`<!DOCTYPE html><html lang="ro"><head><meta charset="UTF-8"><title>Documente — ${escapeHtml(p.nume)} ${escapeHtml(p.prenume)}</title>
   <style>body{font-family:Inter,system-ui,sans-serif;color:#0f172a} .page-break{page-break-before:always} pre{font-family:inherit}</style></head>
   <body>${printContent}</body></html>`);
   w.document.close(); w.print();
