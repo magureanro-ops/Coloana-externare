@@ -556,7 +556,7 @@ function tabExternare(p, int){
       <h4 class="font-semibold text-sm mb-3 text-slate-700">Date externare</h4>
       <div class="grid grid-cols-2 gap-3 text-sm">
         <div><label class="lbl">Data externării</label><input id="xData" type="date" class="inp" value="${ep?ep.dataExternare:todayStr()}"></div>
-        <div><label class="lbl">SVA la externare</label><input id="xSva" type="number" min="0" max="10" class="inp" value="${ep?ep.sva:2}"></div>
+        <div><label class="lbl">SVA la externare</label><input id="xSva" type="number" min="0" max="10" required class="inp" value="${ep && ep.sva !== null && ep.sva !== undefined ? ep.sva : ''}"></div>
         <div class="col-span-2"><label class="lbl">Destinație</label>
           <select id="xDest" class="inp">${DESTINATII.map(d=>`<option ${ep&&ep.destinatie==d?'selected':''}>${d}</option>`).join('')}</select></div>
         <div class="col-span-2"><label class="lbl">Recomandări / semne de alarmă</label><textarea id="xRecom" class="inp" rows="3">${ep?ep.recomandari:''}</textarea></div>
@@ -597,28 +597,26 @@ function genEpicrizaText(p, int, ep){
   const ultimaEvol = evol.length ? evol[evol.length-1] : null;
 
   const tratInternare = [
-    'Antibioterapie profilactică perioperatorie (cefazolină 2 g i.v.)',
     r.chirurg ? `Intervenție chirurgicală: ${int.proceduraNume}, ${r.segment||int.segment||''}, ${r.nivele|| int.nivele|| ''} nivel(ele), chirurg: ${r.chirurg}` : `Intervenție chirurgicală: ${int.proceduraNume}`,
     r.durata ? `Durată operatorie: ${r.durata} minute; pierdere de sânge: ${r.sange||0} ml.` : null,
     r.implanturi && r.implanturi.length ? `Implanturi folosite: ${r.implanturi.join(', ')}.` : null,
     r.complicatii && r.complicatii.length ? `Complicații intraoperatorii: ${r.complicatii.join(', ')}.` : null,
     c.asa ? `Risc anestezic ASA ${c.asa}.` : null,
-    'Analgezie parenterală perioperatorie; mobilizare precoce.'
   ].filter(Boolean).join('\n');
 
   const evolText = evol.length ? evol.map(e =>
     `Ziua ${e.ziua} (${e.data}): SVA ${e.sva}/10, ${e.febra==='Da'?'febrilă':'afebrilă'}, status neurologic: ${e.neurologic}, plagă: ${e.plaga}, mobilizare: ${e.mobilizare}, micțiune spontană: ${e.mictiune==='Da'?'da':'nu'}, tranzit intestinal: ${e.tranzit==='Da'?'prezent':'absent'}. ${e.nota||''}`
-  ).join('\n') : 'Evoluție favorabilă, fără complicații.';
+  ).join('\n') : 'Evoluția postoperatorie nu a fost introdusă. Completați și validați înainte de emitere.';
 
   const medText = pr.length ? pr.map(m => `- ${m.medicament} ${m.doza}, ${m.frecventa}, ${m.cale}, ${m.durata} — ${m.indicatie}`).join('\n') : '- fără prescrieri';
 
-  const recom = ep && ep.recomandari ? ep.recomandari : `Control în Ambulatoriul de specialitate la 4 săptămâni. Semne de alarmă (febră, cefalee, deficit motor, tulburări sfincteriene) — prezentare imediată la camera de gardă.`;
+  const recom = ep && ep.recomandari ? ep.recomandari : 'Recomandările nu au fost completate. Validarea medicală este obligatorie înainte de emitere.';
 
   return `EPICRIZĂ — ${p.nume} ${p.prenume}
 Data internării: ${int.dataInternare} \vert  Data externării: ${ep?ep.dataExternare:todayStr()} | Tip internare: continuu
 
 Diagnostic la internare: ${int.diagnosticCod} — ${dg.nume}
-Diagnostic la externare: idem
+Diagnostic la externare: necesită confirmare medicală.
 
 Motivul internării: ${int.motiv||'—'}
 
@@ -630,7 +628,7 @@ ${tratInternare}
 Evoluția postoperatorie:
 ${evolText}
 
-Starea la externare: SVA ${ep?ep.sva:2}/10; status neurologic conservat; plagă operatorie uscată.
+Starea la externare: SVA ${ep && ep.sva !== null && ep.sva !== undefined ? ep.sva : 'necompletată'}/10; status neurologic: ${ultimaEvol && ultimaEvol.neurologic ? ultimaEvol.neurologic : 'necompletat'}; plagă: ${ultimaEvol && ultimaEvol.plaga ? ultimaEvol.plaga : 'necompletată'}.
 
 Recomandări la externare:
 ${recom}
@@ -656,7 +654,7 @@ Diagnostic la externare: idem
 
 Intervenția chirurgicală: ${int.proceduraNume} — segment ${r.segment||int.segment||'—'}, ${r.nivele|| int.nivele|| '—'} nivel(ele). Implanturi: ${(r.implanturi||[]).join(', ')||'fără'}.
 
-Starea la externare: SVA ${ep?ep.sva:2}/10; ${ep?ep.statusFuncional:'status neurologic conservat'}.
+Starea la externare: SVA ${ep && ep.sva !== null && ep.sva !== undefined ? ep.sva : 'necompletată'}/10; status funcțional: ${ep && ep.statusFuncional ? ep.statusFuncional : 'necompletat'}.
 
 Recomandări la externare:
 ${ep?ep.recomandari:''}
@@ -664,7 +662,7 @@ ${ep?ep.recomandari:''}
 Tratament la externare:
 ${medText}
 
-Control: ${ep?ep.control:'la 4 săptămâni'}.
+Control: ${ep && ep.control ? ep.control : 'necompletat'}.
 Medic curant: ${ep?ep.medicCurant:''}`;
 }
 
@@ -846,10 +844,10 @@ function genEpicrizaDoc(){
   let ep = getEpicriza(int.id);
   if(!ep){ ep = { idInternare: int.id }; DB.epicrize.push(ep); }
   ep.dataExternare = $('xData').value || todayStr();
-  ep.sva = parseInt($('xSva').value)||2;
+  ep.sva = $('xSva').value === '' ? null : Number($('xSva').value);
   ep.destinatie = $('xDest').value;
   ep.recomandari = $('xRecom').value.trim();
-  ep.control = 'în ' + (($('xRecom').value.match(/(\d+)\s*săptămâni/)||[])[1]||'4') + ' săptămâni';
+  ep.control = ep.control || 'necompletat';
   ep.medicCurant = prompt('Medic curant:', 'Dr. ');
   ep.text = genEpicrizaText(p, int, ep);
   save(); renderDetail(); renderEpicrizaBox(ep);
