@@ -172,7 +172,13 @@ function load(){
   if(!DB) DB = defaultDB();
 }
 
-/* HTML escaping for user/imported content */\nfunction escapeHtml(value) {\n  return String(value == null ? '' : value).replace(/[&<>\"']/g, function(ch) {\n    return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch];\n  });\n}\n/* ── Helperi utilitari ── */
+/* HTML escaping for user/imported content */
+function escapeHtml(value) {
+  return String(value == null ? '' : value).replace(/[&<>\"']/g, function(ch) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch];
+  });
+}
+/* ── Helperi utilitari ── */
 const nextId = k => DB.seq[k]++;
 function getPacient(id){ return DB.pacienti.find(p => p.id === id); }
 function getInternareDePacient(id){ return DB.internari.find(i => i.idPacient === id); }
