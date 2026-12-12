@@ -172,7 +172,7 @@ function load(){
   if(!DB) DB = defaultDB();
 }
 
-/* ── Helperi utilitari ── */
+/* HTML escaping for user/imported content */\nfunction escapeHtml(value) {\n  return String(value == null ? '' : value).replace(/[&<>\"']/g, function(ch) {\n    return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch];\n  });\n}\n/* ── Helperi utilitari ── */
 const nextId = k => DB.seq[k]++;
 function getPacient(id){ return DB.pacienti.find(p => p.id === id); }
 function getInternareDePacient(id){ return DB.internari.find(i => i.idPacient === id); }
@@ -873,7 +873,7 @@ function renderEpicrizaBox(ep){
         <h4 class="font-bold text-sm text-sky-800">📄 Epicriza (generată)</h4>
         <span class="text-xs text-emerald-600 font-semibold">✓ salvată</span>
       </div>
-      <textarea id="epText" rows="16" class="inp font-mono text-xs w-full">${ep.text||''}</textarea>
+      <textarea id="epText" rows="16" class="inp font-mono text-xs w-full">${escapeHtml(ep.text||'')}</textarea>
       <div class="flex gap-2 mt-2">
         <button data-action="saveEpText" class="btn-primary text-xs">Salvează editările</button>
         <button onclick="window.print()" class="btn-secondary text-xs">🖨️ Tipărește</button>
@@ -892,7 +892,7 @@ function renderBiletBox(ep){
         <h4 class="font-bold text-sm text-slate-700">📄 Biletul de externare (generat)</h4>
         <span class="text-xs text-emerald-600 font-semibold">✓ salvat</span>
       </div>
-      <textarea id="biletText" rows="12" class="inp font-mono text-xs w-full">${ep.bilet||''}</textarea>
+      <textarea id="biletText" rows="12" class="inp font-mono text-xs w-full">${escapeHtml(ep.bilet||'')}</textarea>
       <div class="flex gap-2 mt-2">
         <button data-action="saveBiletText" class="btn-primary text-xs">Salvează editările</button>
         <button onclick="window.print()" class="btn-secondary text-xs">🖨️ Tipărește</button>
@@ -910,11 +910,11 @@ function doPrint(){
   if(!p){ alert('Selectează mai întâi un pacient.'); return; }
   const int = getInternareDePacient(p.id);
   const ep = getEpicriza(int.id);
-  const printContent = (ep && ep.text ? `<div class="p-8"><pre class="whitespace-pre-wrap font-[Inter] text-sm leading-relaxed">${ep.text}</pre></div>` : '')
-    + (ep && ep.bilet ? `<div class="p-8 page-break"><pre class="whitespace-pre-wrap font-[Inter] text-sm leading-relaxed">${ep.bilet}</pre></div>` : '');
+  const printContent = (ep && ep.text ? `<div class="p-8"><pre class="whitespace-pre-wrap font-[Inter] text-sm leading-relaxed">${escapeHtml(ep.text)}</pre></div>` : '')
+    + (ep && ep.bilet ? `<div class="p-8 page-break"><pre class="whitespace-pre-wrap font-[Inter] text-sm leading-relaxed">${escapeHtml(ep.bilet)}</pre></div>` : '');
   if(!printContent){ alert('Generează mai întâi epicriza sau biletul.'); return; }
   const w = window.open('', '_blank');
-  w.document.write(`<!DOCTYPE html><html lang="ro"><head><meta charset="UTF-8"><title>Documente — ${p.nume} ${p.prenume}</title>
+  w.document.write(`<!DOCTYPE html><html lang="ro"><head><meta charset="UTF-8"><title>Documente — ${escapeHtml(p.nume)} ${escapeHtml(p.prenume)}</title>
   <style>body{font-family:Inter,system-ui,sans-serif;color:#0f172a} .page-break{page-break-before:always} pre{font-family:inherit}</style></head>
   <body>${printContent}</body></html>`);
   w.document.close(); w.print();
