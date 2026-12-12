@@ -624,6 +624,8 @@ function genEpicrizaText(p, int, ep){
   const recom = ep && ep.recomandari ? ep.recomandari : 'Recomandările nu au fost completate. Validarea medicală este obligatorie înainte de emitere.';
 
   return `EPICRIZĂ — ${p.nume} ${p.prenume}
+DOCUMENT ÎN LUCRU — verificați toate datele clinice și validați/semnați înainte de emitere.
+
 Data internării: ${int.dataInternare} \vert  Data externării: ${ep?ep.dataExternare:todayStr()} | Tip internare: continuu
 
 Diagnostic la internare: ${int.diagnosticCod} — ${dg.nume}
@@ -656,6 +658,8 @@ function genBiletText(p, int, ep){
   const pr = getPrescrieri(int.id);
   const medText = pr.length ? pr.map(m => `- ${m.medicament} ${m.doza}, ${m.frecventa}, ${m.cale}, ${m.durata} — ${m.indicatie}`).join('\n') : '- fără prescrieri';
   return `BILET DE EXTERNARE
+DOCUMENT ÎN LUCRU — verificați toate datele clinice și validați/semnați înainte de emitere.
+
 Spitalul Clinic de Ortopedie și Traumatologie — Secția Chirurgie a Coloanei Vertebrale
 
 Datele pacientului: ${p.nume} ${p.prenume}, CNP ${p.cnp|| '—'}, ${p.varsta||''} ani, ${p.adresa||''}.
