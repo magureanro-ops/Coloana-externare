@@ -193,7 +193,7 @@ function statusInternare(id){
    RANDARE
    ═══════════════════════════════════════════════════════════════ */
 function renderPacientList(){
-  const q = ($('searchPacient')\vert \vert {}).value ? $('searchPacient').value.toLowerCase() : '';
+  const q = ($('searchPacient')|| {}).value ? $('searchPacient').value.toLowerCase() : '';
   const list = DB.pacienti
     .filter(p => !q || (p.nume+' '+p.prenume+' '+p.cnp).toLowerCase().includes(q))
     .sort((a,b) => b.id - a.id);
@@ -209,7 +209,7 @@ function renderPacientList(){
       <div class="flex items-start justify-between gap-2">
         <div>
           <p class="font-semibold text-sm">${p.nume} ${p.prenume}</p>
-          <p class="text-xs text-slate-500">${p.cnp\vert \vert '—'} · ${p.varsta||''} ani</p>
+          <p class="text-xs text-slate-500">${p.cnp|| '—'} · ${p.varsta||''} ani</p>
         </div>
         <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${stCls}">${st}</span>
       </div>
@@ -311,8 +311,8 @@ function renderPacientLayout(p, int){
         </div>
         <div class="mr-auto">
           <h2 class="text-lg font-bold">${p.nume} ${p.prenume}</h2>
-          <p class="text-sm text-slate-500">CNP ${p.cnp\vert \vert '—'} · ${p.varsta||''} ani · ${p.sex\vert \vert ''} · ${p.telefon||''}</p>
-          <p class="text-xs text-slate-400 mt-0.5">${p.adresa\vert \vert ''} ${p.antecedente?'· Anex: '+p.antecedente:''}</p>
+          <p class="text-sm text-slate-500">CNP ${p.cnp|| '—'} · ${p.varsta||''} ani · ${p.sex|| ''} · ${p.telefon||''}</p>
+          <p class="text-xs text-slate-400 mt-0.5">${p.adresa|| ''} ${p.antecedente?'· Anex: '+p.antecedente:''}</p>
         </div>
         <span class="text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700">INTERNARE CONTINUĂ</span>
         <button data-action="back" class="btn-ghost">← Listă</button>
@@ -598,7 +598,7 @@ function genEpicrizaText(p, int, ep){
 
   const tratInternare = [
     'Antibioterapie profilactică perioperatorie (cefazolină 2 g i.v.)',
-    r.chirurg ? `Intervenție chirurgicală: ${int.proceduraNume}, ${r.segment||int.segment||''}, ${r.nivele\vert \vert int.nivele\vert \vert ''} nivel(ele), chirurg: ${r.chirurg}` : `Intervenție chirurgicală: ${int.proceduraNume}`,
+    r.chirurg ? `Intervenție chirurgicală: ${int.proceduraNume}, ${r.segment||int.segment||''}, ${r.nivele|| int.nivele|| ''} nivel(ele), chirurg: ${r.chirurg}` : `Intervenție chirurgicală: ${int.proceduraNume}`,
     r.durata ? `Durată operatorie: ${r.durata} minute; pierdere de sânge: ${r.sange||0} ml.` : null,
     r.implanturi && r.implanturi.length ? `Implanturi folosite: ${r.implanturi.join(', ')}.` : null,
     r.complicatii && r.complicatii.length ? `Complicații intraoperatorii: ${r.complicatii.join(', ')}.` : null,
@@ -622,7 +622,7 @@ Diagnostic la externare: idem
 
 Motivul internării: ${int.motiv||'—'}
 
-Antecedente: ${p.antecedente\vert \vert '—'} \vert  Alergii: ${p.alergii||'—'}
+Antecedente: ${p.antecedente|| '—'} \vert  Alergii: ${p.alergii||'—'}
 
 Tratament efectuat în timpul internării:
 ${tratInternare}
@@ -649,12 +649,12 @@ function genBiletText(p, int, ep){
   return `BILET DE EXTERNARE
 Spitalul Clinic de Ortopedie și Traumatologie — Secția Chirurgie a Coloanei Vertebrale
 
-Datele pacientului: ${p.nume} ${p.prenume}, CNP ${p.cnp\vert \vert '—'}, ${p.varsta||''} ani, ${p.adresa||''}.
+Datele pacientului: ${p.nume} ${p.prenume}, CNP ${p.cnp|| '—'}, ${p.varsta||''} ani, ${p.adresa||''}.
 
 Diagnostic la internare: ${int.diagnosticCod} — ${dg.nume}
 Diagnostic la externare: idem
 
-Intervenția chirurgicală: ${int.proceduraNume} — segment ${r.segment||int.segment||'—'}, ${r.nivele\vert \vert int.nivele\vert \vert '—'} nivel(ele). Implanturi: ${(r.implanturi||[]).join(', ')||'fără'}.
+Intervenția chirurgicală: ${int.proceduraNume} — segment ${r.segment||int.segment||'—'}, ${r.nivele|| int.nivele|| '—'} nivel(ele). Implanturi: ${(r.implanturi||[]).join(', ')||'fără'}.
 
 Starea la externare: SVA ${ep?ep.sva:2}/10; ${ep?ep.statusFuncional:'status neurologic conservat'}.
 
